@@ -24,6 +24,27 @@ def get_users():
             {"id": 2, "name": "Bob"},
             {"id": 3, "name": "Charlie"},
             {"id": 4, "name": "David"},
-            {"id": 5, "name": "Eve"}
+            {"id": 5, "name": "Eve"},
+            {"id": 6, "name": "Ajay"}
         ]
     })
+
+@app.get('/devops-tools',methods=['GET'])
+def devops_list():
+    return jsonify(
+        {
+        "devops_tools":[
+            "Linux fundamentals",
+            "Git and GitHub",
+            "Docker",
+            "Kubernetes",
+            "python",
+            "terraform",
+            "ansible",
+            "GCP"
+            "ci/cd using githubactions,jenkins,cloudbuild",
+            "monitoring using prometheus and grafana",
+
+        ]
+    }
+    )

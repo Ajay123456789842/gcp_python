@@ -79,8 +79,86 @@ verify it
   --format="value(name)"
 to get the github provider resource name
 
-then we officially finished the sepets in cli
+then we officially finished the steps in cli
 we will add
 1)WIF provider name
 2)WIF service account to github as secrets
 3)project_id as a variable
+
+push updated code into github repo this will trigger github actions and push the image 
+to registary after finishing all the permissions.
+
+--------------hosting to GKE starts--------------------
+13)gcloud services enable container.googleapis.com \
+  --project=gcp-artifact-gke
+  enable kubernetes api
+
+14)gcloud container clusters create-auto flask-gke-cluster \
+  --region=asia-south1 \
+  --project=gcp-artifact-gke
+  create a autopilot cluster
+  - Google provisions the managed Kubernetes control plane.
+- Autopilot manages the worker-node infrastructure.
+- Your cluster becomes ready to accept Kubernetes workloads.
+
+gcloud container clusters list \
+  --project=gcp-artifact-gke
+  to verify if cluster is created or not
+
+  gcloud components install kubectl
+  to install kubectl so client can communicate with cluster
+
+  gcloud container clusters get-credentials flask-gke-cluster \
+  --region=asia-south1 \
+  --project=gcp-artifact-gke
+  This configures your local Kubernetes connection in ~/.kube/config.
+
+  kubectl get nodes
+  to get the nodes running
+
+  gcloud container clusters describe flask-gke-cluster \
+  --region=asia-south1 \
+  --project=gcp-artifact-gke \
+  --format="value(nodeConfig.serviceAccount)"
+  to find gke node service account
+  GKE uses its node service account to pull images.
+
+  gcloud artifacts repositories add-iam-policy-binding flask-docker-repo \
+  --location=asia-south1 \
+  --project=gcp-artifact-gke \
+  --member="serviceAccount:757875136758-compute@developer.gserviceaccount.com" \
+  --role="roles/artifactregistry.reader"
+  grant permission artifact registary reader to pull and downlaod image
+  This allows GKE to download your private Docker image.
+
+  then create a folder k8s/deployment.YAML and 
+  write deployment file 
+
+  kubectl apply -f k8s/deployment.yaml
+  deploy the flask app using this command
+
+  kubectl rollout status deployment/flask-api
+  check the status of application like pending,creating,created
+
+  Currently, your Flask application runs inside the cluster. We need a way for external users to access it.
+
+We'll create a Kubernetes Service of type LoadBalancer.
+Step 11. Create the Service YAML
+touch k8s/service.yaml
+code k8s/service.yaml
+
+kubectl apply -f k8s/service.yaml
+apply the service 
+kubectl get services
+check the service 
+when external ip appears open
+http://YOUR_EXTERNAL_IP/ 
+then u will see it running
+
+ so up to here  ci is done and we manullay executing kubectl
+  commands to deploy it in gke 
+
+ so we can automate remaining cd using  github actions
+ it already had artifact registary automation now we will update 
+  that github actions yaml file with gke automation it already
+  had artifact writer permissionmnow we will give gke deplyment permission

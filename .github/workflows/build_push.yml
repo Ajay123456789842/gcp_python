@@ -1,5 +1,5 @@
 
-name: Build and Push Docker Image to Artifact Registry
+name: Build Push and Deploy to GKE
 
 on:
   push:
@@ -15,18 +15,19 @@ env:
   REGION: asia-south1
   REPOSITORY: flask-docker-repo
   IMAGE_NAME: flask-api
+  CLUSTER_NAME: flask-gke-cluster
 
 jobs:
-  build-and-push:
-    name: Build and Push
+  build-push-deploy:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Download repository code
+
+      # 1. Download GitHub repository code
       - name: Checkout source code
         uses: actions/checkout@v4
 
-      # 2. Authenticate with Google Cloud
+      # 2. Authenticate GitHub with Google Cloud
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
@@ -41,25 +42,54 @@ jobs:
       - name: Configure Docker
         run: |
           gcloud auth configure-docker \
-            ${{ env.REGION }}-docker.pkg.dev --quiet
+            $REGION-docker.pkg.dev --quiet
 
-      # 5. Build Docker image
-      - name: Build Docker image
+      # 5. Build Docker image with commit SHA
+      - name: Build Docker Image
         run: |
-          docker build -t $REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$IMAGE_NAME:$GITHUB_SHA .
+          docker build \
+            -t $REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$IMAGE_NAME:$GITHUB_SHA .
 
-      # 6. Tag image as latest
-      - name: Tag Docker image
+      # 6. Push image to Artifact Registry
+      - name: Push Docker Image
+        run: |
+          docker push \
+            $REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$IMAGE_NAME:$GITHUB_SHA
+
+      # 7. Also update latest tag
+      - name: Push Latest Tag
         run: |
           docker tag \
             $REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$IMAGE_NAME:$GITHUB_SHA \
             $REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$IMAGE_NAME:latest
 
-      # 7. Push images to Artifact Registry
-      - name: Push Docker image
-        run: |
-          docker push \
-            $REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$IMAGE_NAME:$GITHUB_SHA
-
           docker push \
             $REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$IMAGE_NAME:latest
+
+      # 8. Connect GitHub runner to GKE
+      - name: Get GKE Credentials
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ env.CLUSTER_NAME }}
+          location: ${{ env.REGION }}
+          project_id: ${{ env.PROJECT_ID }}
+
+      # 9. Apply Kubernetes deployment and service
+      - name: Deploy Kubernetes Resources
+        run: |
+          kubectl apply -f k8s/
+
+      # 10. Update deployment to the exact image built in this run
+      - name: Update Flask Image
+        run: |
+          kubectl set image deployment/flask-api \
+            flask-api=$REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/$IMAGE_NAME:$GITHUB_SHA
+
+      # 11. Wait for successful rollout
+      - name: Verify Deployment
+        run: |
+          kubectl rollout status deployment/flask-api \
+            --timeout=180s
+
+          kubectl get pods
+          kubectl get services
