@@ -29,7 +29,7 @@ def get_users():
         ]
     })
 
-@app.get('/devops-tools',methods=['GET'])
+@app.route('/devops-tools',methods=['GET'])
 def devops_list():
     return jsonify(
         {
