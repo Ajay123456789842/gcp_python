@@ -1,0 +1,239 @@
+
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: flask-api
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: flask-api
+
+  template:
+    metadata:
+      labels:
+        app: flask-api
+
+    spec:
+      containers:
+        - name: flask-api
+          image: asia-south1-docker.pkg.dev/gcp-artifact-gke/flask-docker-repo/flask-api:latest
+          imagePullPolicy: Always
+
+          ports:
+            - containerPort: 8000
+
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+
+            limits:
+              cpu: 500m
+              memory: 512Mi
+
+
+A. API version and resource type
+apiVersion: apps/v1
+kind: Deployment
+
+
+- apiVersion: Tells Kubernetes which API version to use.
+- kind: Tells Kubernetes what resource you want to create.
+Here, Deployment means we want Kubernetes to manage our application Pods.
+
+Think of Deployment as a manager who ensures your application keeps running.
+B. Metadata
+metadata:
+  name: flask-api
+
+
+This gives your Deployment its name.
+
+For example:
+kubectl get deployments
+
+
+Output:
+NAME        READY   UP-TO-DATE   AVAILABLE
+flask-api   1/1     1            1
+
+
+You can use this name to inspect or update your Deployment.
+C. Replicas
+spec:
+  replicas: 1
+
+
+This tells Kubernetes how many Pod copies you want.
+
+Imagine:
+replicas: 1
+Deployment
+
+1 Flask Pod
+
+Running your Flask container
+
+
+
+If you change it to:
+replicas: 3
+
+
+Kubernetes tries to maintain three running Pods.
+replicas: 3
+Pod 1
+
+
+Pod 2
+
+
+Pod 3
+
+
+
+
+This is useful for availability and handling more traffic.
+D. Selector and labels
+selector:
+  matchLabels:
+    app: flask-api
+
+
+This tells the Deployment which Pods it should manage.
+
+Now look at the Pod template:
+template:
+  metadata:
+    labels:
+      app: flask-api
+
+
+Notice both use:
+app: flask-api
+
+
+They must match.
+- labels attach an identifying tag to the Pods.
+- selector finds Pods with that tag.
+Think of it like identifying employees using an employee ID. The Deployment manages the Pods with the matching label.
+E. Template
+template:
+  metadata:
+    labels:
+      app: flask-api
+
+  spec:
+    containers:
+
+
+This is the blueprint Kubernetes uses whenever it creates a new Pod.
+
+A Pod is the smallest deployable unit in Kubernetes. It contains one or more containers.
+
+In our project, each Pod runs our Flask Docker container.
+F. Container configuration
+containers:
+  - name: flask-api
+    image: asia-south1-docker.pkg.dev/gcp-artifact-gke/flask-docker-repo/flask-api:latest
+
+
+This is one of the most important sections.
+- name: Name of the container.
+- image: Location of your Docker image in Artifact Registry.
+
+G. Image pull policy
+imagePullPolicy: Always
+
+
+This tells Kubernetes to check the image registry whenever a container starts.
+
+Other options:
+Policy	Meaning
+Always	Always check/pull the image
+IfNotPresent	Pull only if image isn't already available locally
+Never	Never pull; use a locally available image
+
+For our learning project, Always helps when using the latest tag.
+
+For production, immutable image tags such as Git commit SHA are better.
+H. Container port
+ports:
+  - containerPort: 8000
+
+
+Our Flask application runs on port 8000, as configured in the Dockerfile.
+
+Remember the distinction:
+- containerPort: 8000 — port inside the container.
+- Service port: 80 — port exposed by the Kubernetes Service.
+- Service targetPort: 8000 — destination port inside the Pod.
+I. CPU and memory resources
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+
+This controls the resources Kubernetes allocates to your container.
+Configuration	Meaning
+CPU request: 250m	0.25 CPU core requested
+CPU limit: 500m	Maximum 0.5 CPU core
+Memory request: 512Mi	512 MiB requested
+Memory limit: 512Mi	Maximum 512 MiB
+
+Simple example:
+
+Imagine your application is an employee.
+- CPU request = minimum computing capacity Kubernetes plans for it.
+- CPU limit = maximum computing capacity it can use.
+- Memory request = memory Kubernetes schedules for it.
+- Memory limit = maximum memory it can consume before it may be terminated for exceeding the limit.
+3. What happens when you run kubectl apply?
+kubectl apply -f deployment.yaml
+
+
+The flow:
+1. kubectl
+   
+   Sends your YAML configuration to the Kubernetes API server.
+2. Deployment
+   
+   Kubernetes creates or updates the Deployment.
+3. ReplicaSet
+   
+   Deployment creates a ReplicaSet to maintain the requested number of Pods.
+4. Pod
+   
+   ReplicaSet creates a Pod.
+5. Container
+   
+   The Pod pulls the Docker image and starts the Flask application.
+4. Important interview questions
+Q1. What is a Deployment in Kubernetes?
+
+A Deployment is a Kubernetes resource that manages application Pods, maintains the desired number of replicas, and supports rolling updates and rollbacks.
+
+Q2. What is a ReplicaSet?
+
+A ReplicaSet ensures that the specified number of Pod replicas are running.
+
+Q3. What is the difference between Pod and Container?
+
+A Pod is the smallest deployable Kubernetes unit. It can contain one or multiple containers.
+
+Q4. What happens if a Pod crashes?
+
+The ReplicaSet detects that the desired number of Pods is not available and attempts to create a replacement Pod.
+
+Q5. What is the difference between requests and limits?
+
+Requests influence scheduling and resource reservation. Limits define the maximum resource consumption allowed for the container.

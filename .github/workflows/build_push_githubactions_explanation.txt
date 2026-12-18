@@ -162,3 +162,22 @@ then u will see it running
  it already had artifact registary automation now we will update 
   that github actions yaml file with gke automation it already
   had artifact writer permissionmnow we will give gke deplyment permission
+
+----------debugging----------
+
+  kubectl logs flask-api-747b86dc5b-w75g6
+  to check the application if anything went wrong
+
+  kubectl logs flask-api-747b86dc5b-w75g6 --previous
+  The previous command is particularly important because it shows the logs from the last crashed container.
+
+  kubectl describe pod flask-api-747b86dc5b-w75g6
+  to get description of pods
+
+  Error	Possible reason
+ModuleNotFoundError	Missing Python dependency
+ModuleNotFoundError: app	Incorrect Gunicorn module path
+Worker failed to boot	Flask application startup failure
+Permission denied	File or directory permissions
+OOMKilled	Container exceeded its memory limit
+Exit code 1	Application exited with an error
